@@ -1,46 +1,350 @@
 <!-- Drop into your admin dashboard (or serve as a template). Vanilla JS, no build step. -->
-<style>
-  .gwe{--line:#8885;--soft:#8881;--muted:#8a8f98;--accent:#4f46e5;--warn:#d97706;--warn-bg:#f59e0b22;--ok:#16a34a;--bad:#dc2626;
-       font-family:system-ui,-apple-system,"Segoe UI",sans-serif;max-width:920px;margin:auto;padding:16px;line-height:1.45}
-  .gwe *{box-sizing:border-box}
-  .gwe h2{margin:28px 0 10px;font-size:1.2rem} .gwe h3{margin:16px 0 6px}
-  .gwe table{width:100%;border-collapse:collapse}
-  .gwe td,.gwe th{border-bottom:1px solid var(--line);padding:6px;text-align:left;font-size:14px}
-  .gwe input,.gwe select,.gwe textarea,.gwe button{padding:7px 10px;font:inherit;border:1px solid var(--line);border-radius:6px;background:transparent;color:inherit}
-  .gwe input:focus,.gwe select:focus,.gwe textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
-  .gwe textarea{width:100%;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
-  .gwe button{cursor:pointer} .gwe button:hover:not(:disabled){background:var(--soft)}
-  .gwe button:disabled{opacity:.45;cursor:not-allowed}
-  .gwe button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-  .gwe button.primary:hover:not(:disabled){background:var(--accent);filter:brightness(1.1)}
-  .gwe .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
-  .gwe label.field{display:block;font-size:13px;color:var(--muted);margin-top:10px}
-  .gwe .card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0}
-  .gwe .warn{background:var(--warn-bg);border:1px solid var(--warn);padding:8px 10px;border-radius:6px;margin:8px 0}
-  .gwe .muted{color:var(--muted);font-size:13px}
-  .gwe .off{opacity:.5}
 
-  /* team preview */
-  .gwe .preview{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:12px 0}
-  .gwe .preview[hidden]{display:none}
-  .gwe .preview-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
-  .gwe .count{background:var(--accent);color:#fff;border-radius:999px;padding:1px 10px;font-weight:600;font-size:13px}
-  .gwe .badge{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600}
-  .gwe .badge.warn{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn)}
-  .gwe .badge.ok{background:#16a34a22;color:var(--ok);border:1px solid var(--ok)}
-  .gwe .team-list{list-style:none;margin:0;padding:0;max-height:420px;overflow:auto}
-  .gwe .team{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:5px 6px;border-radius:8px;border:1px solid transparent}
-  .gwe .team:nth-child(odd){background:var(--soft)}
-  .gwe .team.dup{border-color:var(--warn);background:var(--warn-bg)}
-  .gwe .team .idx{width:26px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
-  .gwe .team-input{flex:1;min-width:180px}
-  .gwe .dupslot{display:inline-flex;gap:8px;align-items:center;font-size:13px}
-  .gwe .icon{padding:4px 9px;color:var(--bad)}
-  .gwe details.skipped{margin:6px 0;font-size:13px;color:var(--muted)}
-  .gwe details.skipped li{font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-all}
-  .gwe .empty{padding:10px;color:var(--muted)}
-  @media (max-width:560px){.gwe .team-input{min-width:100%}}
+<style>
+  .gwe {
+    --line:#8885;
+    --soft:#8881;
+    --muted:#8a8f98;
+    --accent:#4f46e5;
+    --warn:#d97706;
+    --warn-bg:#f59e0b22;
+    --ok:#16a34a;
+    --bad:#dc2626;
+    font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+    max-width:1100px;
+    width:100%;
+    margin:auto;
+    padding:clamp(10px,3vw,24px);
+    line-height:1.45;
+  }
+
+  .gwe * {
+    box-sizing:border-box;
+  }
+
+  .gwe h2 {
+    margin:24px 0 10px;
+    font-size:1.2rem;
+  }
+
+  .gwe h3 {
+    margin:16px 0 6px;
+  }
+
+  .gwe table {
+    width:100%;
+    border-collapse:collapse;
+  }
+
+  .gwe td,.gwe th {
+    border-bottom:1px solid var(--line);
+    padding:8px;
+    text-align:left;
+    font-size:14px;
+  }
+
+  .gwe input,
+  .gwe select,
+  .gwe textarea,
+  .gwe button {
+    padding:10px;
+    font:inherit;
+    font-size:16px;
+    border:1px solid var(--line);
+    border-radius:6px;
+    background:transparent;
+    color:inherit;
+    min-height:44px;
+    max-width:100%;
+  }
+
+  .gwe input:focus,
+  .gwe select:focus,
+  .gwe textarea:focus {
+    outline:2px solid var(--accent);
+    outline-offset:-1px;
+  }
+
+  .gwe textarea {
+    width:100%;
+    resize:vertical;
+    min-height:150px;
+    font-family:ui-monospace,Menlo,Consolas,monospace;
+    font-size:14px;
+  }
+
+  .gwe button {
+    cursor:pointer;
+  }
+
+  .gwe button:hover:not(:disabled) {
+    background:var(--soft);
+  }
+
+  .gwe button:disabled {
+    opacity:.45;
+    cursor:not-allowed;
+  }
+
+  .gwe button.primary {
+    background:var(--accent);
+    border-color:var(--accent);
+    color:#fff;
+  }
+
+  .gwe button.primary:hover:not(:disabled) {
+    background:var(--accent);
+    filter:brightness(1.1);
+  }
+
+  .gwe .row {
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    align-items:center;
+    margin:8px 0;
+  }
+
+  .gwe label.field {
+    display:block;
+    font-size:13px;
+    color:var(--muted);
+    margin-top:10px;
+  }
+
+  .gwe .card {
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:12px 14px;
+    margin:10px 0;
+    min-width:0;
+  }
+
+  .gwe .warn {
+    background:var(--warn-bg);
+    border:1px solid var(--warn);
+    padding:8px 10px;
+    border-radius:6px;
+    margin:8px 0;
+  }
+
+  .gwe .muted {
+    color:var(--muted);
+    font-size:13px;
+  }
+
+  .gwe .off {
+    opacity:.5;
+  }
+
+  /* Team preview */
+
+  .gwe .preview {
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:12px 14px;
+    margin:12px 0;
+  }
+
+  .gwe .preview[hidden] {
+    display:none;
+  }
+
+  .gwe .preview-head {
+    display:flex;
+    gap:10px;
+    align-items:center;
+    flex-wrap:wrap;
+    margin-bottom:8px;
+  }
+
+  .gwe .count {
+    background:var(--accent);
+    color:#fff;
+    border-radius:999px;
+    padding:1px 10px;
+    font-weight:600;
+    font-size:13px;
+  }
+
+  .gwe .badge {
+    display:inline-block;
+    border-radius:999px;
+    padding:1px 9px;
+    font-size:12px;
+    font-weight:600;
+  }
+
+  .gwe .badge.warn {
+    background:var(--warn-bg);
+    color:var(--warn);
+    border:1px solid var(--warn);
+  }
+
+  .gwe .badge.ok {
+    background:#16a34a22;
+    color:var(--ok);
+    border:1px solid var(--ok);
+  }
+
+  .gwe .team-list {
+    list-style:none;
+    margin:0;
+    padding:0;
+    max-height:420px;
+    overflow:auto;
+  }
+
+  .gwe .team {
+    display:flex;
+    gap:8px;
+    align-items:center;
+    flex-wrap:wrap;
+    padding:8px 6px;
+    border-radius:8px;
+    border:1px solid transparent;
+  }
+
+  .gwe .team:nth-child(odd) {
+    background:var(--soft);
+  }
+
+  .gwe .team.dup {
+    border-color:var(--warn);
+    background:var(--warn-bg);
+  }
+
+  .gwe .team .idx {
+    width:26px;
+    text-align:right;
+    color:var(--muted);
+    font-variant-numeric:tabular-nums;
+  }
+
+  .gwe .team-input {
+    flex:1;
+    min-width:180px;
+  }
+
+  .gwe .dupslot {
+    display:inline-flex;
+    gap:8px;
+    align-items:center;
+    flex-wrap:wrap;
+    font-size:13px;
+  }
+
+  .gwe .icon {
+    padding:4px 9px;
+    color:var(--bad);
+  }
+
+  .gwe details.skipped {
+    margin:6px 0;
+    font-size:13px;
+    color:var(--muted);
+  }
+
+  .gwe details.skipped li {
+    font-family:ui-monospace,Menlo,Consolas,monospace;
+    word-break:break-all;
+  }
+
+  .gwe .empty {
+    padding:10px;
+    color:var(--muted);
+  }
+
+  /* Mobile phones */
+
+  @media screen and (max-width:600px) {
+    .gwe {
+      padding:10px;
+      width:100%;
+    }
+
+    .gwe h2 {
+      font-size:19px;
+      margin:18px 0 10px;
+    }
+
+    .gwe .row {
+      gap:8px;
+    }
+
+    .gwe .row > input:not([type="checkbox"]),
+    .gwe .row > select,
+    .gwe .row > button {
+      flex:1 1 100%;
+      width:100%;
+      min-width:0;
+    }
+
+    .gwe .team-input {
+      min-width:100%;
+      flex-basis:100%;
+    }
+
+    .gwe .team .idx {
+      width:22px;
+    }
+
+    .gwe .dupslot {
+      width:100%;
+      padding-left:28px;
+    }
+
+    .gwe .card {
+      padding:10px;
+      overflow-wrap:anywhere;
+    }
+
+    .gwe .preview {
+      padding:10px;
+    }
+
+    .gwe table {
+      min-width:680px;
+    }
+  }
+
+  /* Tablet */
+
+  @media screen and (min-width:601px) and (max-width:900px) {
+    .gwe {
+      padding:18px;
+    }
+
+    .gwe .row > input,
+    .gwe .row > select {
+      flex:1 1 180px;
+    }
+  }
+
+  /* Laptop and desktop */
+
+  @media screen and (min-width:901px) {
+    .gwe {
+      padding:24px;
+    }
+  }
+
+  /* iPhone safe area */
+
+  @supports (padding:env(safe-area-inset-bottom)) {
+    .gwe {
+      padding-bottom:calc(24px + env(safe-area-inset-bottom));
+    }
+  }
+
+  @media (prefers-reduced-motion:reduce) {
+    .gwe * {
+      scroll-behavior:auto!important;
+      transition:none!important;
+    }
+  }
 </style>
+
 
 <div class="gwe">
   <h2>Channel Management</h2>
