@@ -1,0 +1,274 @@
+<!-- Drop into your admin dashboard (or serve as a template). Vanilla JS, no build step. -->
+<style>
+  .gwe{--line:#8885;--soft:#8881;--muted:#8a8f98;--accent:#4f46e5;--warn:#d97706;--warn-bg:#f59e0b22;--ok:#16a34a;--bad:#dc2626;
+       font-family:system-ui,-apple-system,"Segoe UI",sans-serif;max-width:920px;margin:auto;padding:16px;line-height:1.45}
+  .gwe *{box-sizing:border-box}
+  .gwe h2{margin:28px 0 10px;font-size:1.2rem} .gwe h3{margin:16px 0 6px}
+  .gwe table{width:100%;border-collapse:collapse}
+  .gwe td,.gwe th{border-bottom:1px solid var(--line);padding:6px;text-align:left;font-size:14px}
+  .gwe input,.gwe select,.gwe textarea,.gwe button{padding:7px 10px;font:inherit;border:1px solid var(--line);border-radius:6px;background:transparent;color:inherit}
+  .gwe input:focus,.gwe select:focus,.gwe textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+  .gwe textarea{width:100%;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  .gwe button{cursor:pointer} .gwe button:hover:not(:disabled){background:var(--soft)}
+  .gwe button:disabled{opacity:.45;cursor:not-allowed}
+  .gwe button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .gwe button.primary:hover:not(:disabled){background:var(--accent);filter:brightness(1.1)}
+  .gwe .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+  .gwe label.field{display:block;font-size:13px;color:var(--muted);margin-top:10px}
+  .gwe .card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0}
+  .gwe .warn{background:var(--warn-bg);border:1px solid var(--warn);padding:8px 10px;border-radius:6px;margin:8px 0}
+  .gwe .muted{color:var(--muted);font-size:13px}
+  .gwe .off{opacity:.5}
+
+  /* team preview */
+  .gwe .preview{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:12px 0}
+  .gwe .preview[hidden]{display:none}
+  .gwe .preview-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+  .gwe .count{background:var(--accent);color:#fff;border-radius:999px;padding:1px 10px;font-weight:600;font-size:13px}
+  .gwe .badge{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600}
+  .gwe .badge.warn{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn)}
+  .gwe .badge.ok{background:#16a34a22;color:var(--ok);border:1px solid var(--ok)}
+  .gwe .team-list{list-style:none;margin:0;padding:0;max-height:420px;overflow:auto}
+  .gwe .team{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:5px 6px;border-radius:8px;border:1px solid transparent}
+  .gwe .team:nth-child(odd){background:var(--soft)}
+  .gwe .team.dup{border-color:var(--warn);background:var(--warn-bg)}
+  .gwe .team .idx{width:26px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+  .gwe .team-input{flex:1;min-width:180px}
+  .gwe .dupslot{display:inline-flex;gap:8px;align-items:center;font-size:13px}
+  .gwe .icon{padding:4px 9px;color:var(--bad)}
+  .gwe details.skipped{margin:6px 0;font-size:13px;color:var(--muted)}
+  .gwe details.skipped li{font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-all}
+  .gwe .empty{padding:10px;color:var(--muted)}
+  @media (max-width:560px){.gwe .team-input{min-width:100%}}
+</style>
+
+<div class="gwe">
+  <h2>Channel Management</h2>
+  <div class="row">
+    <select id="ch-type"></select>
+    <input id="ch-name" placeholder="Channel name">
+    <input id="ch-url" placeholder="https://..." style="flex:1;min-width:220px">
+    <button class="primary" onclick="addChannel()">Add channel</button>
+  </div>
+  <table><thead><tr><th>#</th><th>Name</th><th>URL</th><th>On</th><th>Lobby type</th><th>Actions</th></tr></thead>
+    <tbody id="ch-body"></tbody></table>
+  <p class="muted">Permanent GWE links (MAIN, MINI, TEAM FINDING, EXP TOURNAMENT) plus Instagram and YouTube are automatically included in every generated lobby. They cannot be removed from the generated output.</p>
+
+  <h2>Generate Lobby List</h2>
+  <div class="row">
+    <input id="g-org" value="GRIND WITH EXP 🇮🇳" placeholder="Organisation">
+    <select id="g-type"></select>
+    <input id="g-size" type="number" min="1" value="12" title="Teams per lobby" style="width:90px">
+  </div>
+
+  <label class="field" for="g-raw">Paste team names or WhatsApp messages</label>
+  <textarea id="g-raw" rows="8" placeholder="[29/11, 10:03 am] Name: OGXINFINITY&#10;29/11/2026, 10:43 - Name: Team name - Egoist&#10;ARISE ESPORTS"></textarea>
+  <div class="row">
+    <button class="primary" id="btn-extract" onclick="extractTeams()">Extract teams</button>
+    <button onclick="clearTeams()">Clear</button>
+  </div>
+
+  <div id="preview" class="preview" hidden>
+    <div class="preview-head">
+      <strong>Extracted teams</strong><span class="count" id="p-count">0</span>
+      <span id="p-status"></span>
+    </div>
+    <details class="skipped" id="p-skipped" hidden></details>
+    <ul class="team-list" id="p-list"></ul>
+    <div class="row">
+      <input id="p-add" placeholder="Add a missing team" style="flex:1;min-width:200px" onkeydown="if(event.key==='Enter')addTeam()">
+      <button onclick="addTeam()">Add team</button>
+    </div>
+  </div>
+
+  <div class="row">
+    <button class="primary" id="btn-gen" onclick="generate()" disabled>Generate lobbies</button>
+    <button onclick="copyAll()" id="copy-all" disabled>Copy All Lobby Details</button>
+  </div>
+  <div id="g-warn"></div>
+  <div id="g-out"></div>
+</div>
+
+<script>
+const TYPES = {B2B3:"B2B 3 MAPS", B2B4:"B2B 4 MAPS", B2B6:"B2B 6 MAPS"};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const typeOpts = Object.entries(TYPES).map(([k,v]) => `<option value="${k}">${v}</option>`).join("");
+$("ch-type").innerHTML = typeOpts; $("g-type").innerHTML = typeOpts;
+
+async function api(path, method="GET", body) {
+  const r = await fetch("/api" + path, {method, headers:{"Content-Type":"application/json"},
+    body: body ? JSON.stringify(body) : undefined});
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(data.error || "Request failed"), {data, status:r.status});
+  return data;
+}
+
+/* ---------- Channel management ---------- */
+let CH = [];
+async function loadChannels() { CH = await api("/channels"); renderChannels(); }
+
+function renderChannels() {
+  const sel = $("ch-type").value;                      // show the selected type's list only
+  const rows = CH.filter(c => c.lobby_type === sel);
+  $("ch-body").innerHTML = rows.map((c, i) => `
+    <tr class="${c.enabled ? "" : "off"}">
+      <td>${i+1}</td><td>${esc(c.name)}</td>
+      <td><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.url)}</a></td>
+      <td><input type="checkbox" ${c.enabled ? "checked" : ""} onchange="toggle('${c.id}',this.checked)"></td>
+      <td><select onchange="move('${c.id}',this.value)">${
+        Object.entries(TYPES).map(([k,v]) => `<option value="${k}" ${k===c.lobby_type?"selected":""}>${v}</option>`).join("")}</select></td>
+      <td>
+        <button onclick="shift(${i},-1)" ${i===0?"disabled":""}>↑</button>
+        <button onclick="shift(${i},1)" ${i===rows.length-1?"disabled":""}>↓</button>
+        <button onclick="edit('${c.id}')">Edit</button>
+        <button onclick="del('${c.id}')">Delete</button>
+      </td></tr>`).join("") || `<tr><td colspan="6">No channels for ${TYPES[sel]} yet.</td></tr>`;
+}
+$("ch-type").addEventListener("change", renderChannels);
+
+async function addChannel() {
+  try {
+    await api("/channels", "POST", {lobby_type:$("ch-type").value, name:$("ch-name").value, url:$("ch-url").value});
+    $("ch-name").value = $("ch-url").value = ""; loadChannels();
+  } catch(e) { alert(e.message); }
+}
+async function toggle(id, on) { await api("/channels/"+id, "PUT", {enabled:on}); loadChannels(); }
+async function move(id, lt)   { await api("/channels/"+id, "PUT", {lobby_type:lt}); loadChannels(); }
+async function del(id) { if (confirm("Delete this channel?")) { await api("/channels/"+id, "DELETE"); loadChannels(); } }
+async function edit(id) {
+  const c = CH.find(x => x.id === id);
+  const name = prompt("Channel name", c.name); if (name === null) return;
+  const url = prompt("Channel URL", c.url);    if (url === null) return;
+  try { await api("/channels/"+id, "PUT", {name, url}); loadChannels(); } catch(e) { alert(e.message); }
+}
+async function shift(i, d) {
+  const sel = $("ch-type").value, rows = CH.filter(c => c.lobby_type === sel);
+  [rows[i], rows[i+d]] = [rows[i+d], rows[i]];
+  await api("/channels/reorder", "POST", {lobby_type: sel, ids: rows.map(r => r.id)});
+  loadChannels();
+}
+
+/* ---------- Team extraction + preview ---------- */
+let TEAMS = [];            // [{name, keep}]  keep = admin confirmed "not a duplicate"
+let PREVIEW = false;
+
+// Same idea as the backend's dup_key: ignore case, spaces and punctuation. Names are only FLAGGED, never removed.
+const dupKey = s => s.normalize("NFKC").replace(/[^\p{L}\p{N}]+/gu, "").toLowerCase() || s.toLowerCase();
+function dupGroups() {
+  const m = new Map();
+  TEAMS.forEach((t, i) => { const k = dupKey(t.name); m.set(k, [...(m.get(k) || []), i]); });
+  return [...m.values()].filter(g => g.length > 1);
+}
+
+async function extractTeams() {
+  const text = $("g-raw").value;
+  if (!text.trim()) return alert("Paste some team names or WhatsApp messages first.");
+  try {
+    const r = await api("/teams/extract", "POST", {text});      // backend does the parsing
+    TEAMS = r.teams.map(name => ({name, keep:false}));
+    PREVIEW = true; RESULT = null; $("g-out").innerHTML = ""; $("g-warn").innerHTML = "";
+    renderSkipped(r.skipped); renderPreview();
+  } catch(e) { alert(e.message); }
+}
+
+function renderSkipped(skipped) {
+  const d = $("p-skipped");
+  d.hidden = !skipped.length;
+  d.innerHTML = skipped.length ? `<summary>${skipped.length} line(s) ignored (system messages, media, separators)</summary><ul>` +
+    skipped.map(s => `<li>${esc(s.line)} <em>— ${esc(s.reason)}</em></li>`).join("") + "</ul>" : "";
+}
+
+function renderPreview() {                      // full re-render (extract / add / delete)
+  $("preview").hidden = !PREVIEW;
+  $("p-list").innerHTML = TEAMS.map((t, i) => `
+    <li class="team">
+      <span class="idx">${i+1}</span>
+      <input class="team-input" value="${esc(t.name)}" aria-label="Team ${i+1}" onchange="renameTeam(${i}, this.value)">
+      <span class="dupslot" id="dup-${i}"></span>
+      <button class="icon" title="Delete" aria-label="Delete team ${i+1}" onclick="removeTeam(${i})">✕</button>
+    </li>`).join("") || `<li class="empty">No team names found in the pasted text. Add teams manually below.</li>`;
+  refreshDupes();
+}
+
+function refreshDupes() {                       // light update: keeps keyboard focus while editing
+  const groups = dupGroups(), inGroup = new Map();
+  groups.forEach(g => g.forEach(i => inGroup.set(i, g)));
+  TEAMS.forEach((t, i) => {
+    const slot = $("dup-" + i); if (!slot) return;
+    const g = inGroup.get(i);
+    slot.parentElement.classList.toggle("dup", !!g);
+    slot.innerHTML = g ? `<span class="badge warn">Looks like #${g.filter(x => x !== i).map(x => x + 1).join(", #")}</span>
+      <label><input type="checkbox" ${t.keep ? "checked" : ""} onchange="keepTeam(${i}, this.checked)"> Keep (not a duplicate)</label>` : "";
+  });
+  $("p-count").textContent = TEAMS.length;
+  const unresolved = groups.filter(g => g.some(i => !TEAMS[i].keep)).length;
+  $("p-status").innerHTML = unresolved
+    ? `<span class="badge warn">${unresolved} possible duplicate group(s) need confirmation</span>`
+    : (TEAMS.length ? `<span class="badge ok">Ready</span>` : "");
+  $("btn-gen").disabled = !TEAMS.length || unresolved > 0;
+}
+
+function renameTeam(i, v) {
+  v = v.trim().replace(/\s+/g, " ");
+  if (!v) return removeTeam(i);
+  TEAMS[i] = {name: v, keep: false}; refreshDupes();
+}
+function keepTeam(i, on) { TEAMS[i].keep = on; refreshDupes(); }
+function removeTeam(i)   { TEAMS.splice(i, 1); renderPreview(); }
+function addTeam() {
+  const v = $("p-add").value.trim().replace(/\s+/g, " "); if (!v) return;
+  TEAMS.push({name: v, keep: false}); PREVIEW = true; $("p-add").value = ""; renderPreview();
+  $("p-add").focus();
+}
+function clearTeams() {
+  TEAMS = []; PREVIEW = false; RESULT = null; $("g-raw").value = "";
+  $("g-out").innerHTML = ""; $("g-warn").innerHTML = ""; $("copy-all").disabled = true; renderPreview();
+}
+
+/* ---------- Lobby generation + WhatsApp-ready output ---------- */
+let RESULT = null;
+
+async function generate() {
+  $("g-warn").innerHTML = "";
+  if (dupGroups().some(g => g.some(i => !TEAMS[i].keep)))
+    return ($("g-warn").innerHTML = `<div class="warn">Confirm or delete the possible duplicate teams first.</div>`);
+  try {
+    RESULT = await api("/lobbies/generate", "POST", {
+      org: $("g-org").value, lobby_type: $("g-type").value,
+      teams_per_lobby: $("g-size").value, teams: TEAMS.map(t => t.name)});
+    renderLobbies();
+  } catch(e) {
+    $("g-warn").innerHTML = `<div class="warn">${esc(e.message)}</div>`;
+  }
+}
+
+const pad = n => String(n).padStart(2, "0");
+const lobbyText = l => {
+  const slots = Array.from({length: RESULT.teams_per_lobby}, (_, i) =>
+    `*SLOT ${pad(i+1)} :-* ${l.teams[i] || ""}`);
+  const links = RESULT.must_join_channels.map(c => `*${c.name.toUpperCase()}*\n${c.url}`).join("\n\n");
+  const socials = (RESULT.social_links || []).map(c => `${c.name}:\n${c.url}`).join("\n");
+  return `𝐆𝐑𝐈𝐍𝐃 𝐖𝐈𝐓𝐇 𝐄𝐗𝐏 🇮🇳\n\n*TEAM LIST*\n\n${slots.join("\n")}\n\n*MUST JOIN*\n\n${links}\n\n${socials}`;
+};
+const allText = () => RESULT.lobbies.map(lobbyText).join("\n\n━━━━━━━━━━━━━━━━━━\n\n");
+
+function renderLobbies() {
+  $("copy-all").disabled = !RESULT;
+  $("g-out").innerHTML = RESULT.lobbies.map((l, idx) => `
+    <div class="card">
+      <div class="row"><strong>LOBBY ${pad(l.number)}</strong>
+        <button onclick="copyLobby(${idx})">Copy WhatsApp List</button>
+      </div>
+      <pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 ui-monospace,Consolas,monospace;margin:8px 0">${esc(lobbyText(l))}</pre>
+    </div>`).join("");
+}
+async function copyLobby(idx) {
+  await navigator.clipboard.writeText(lobbyText(RESULT.lobbies[idx]));
+}
+async function copyAll() {
+  await navigator.clipboard.writeText(allText());
+}
+
+loadChannels().catch(e => { alert(e.message); });
+</script>
